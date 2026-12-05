@@ -176,6 +176,13 @@ const websiteSchema = {
 
 // Runs before first paint so the saved theme is applied without a flash of the
 // wrong palette. Kept in sync with components/ui/ThemeToggle.tsx.
+// Marks the owner's own visits as internal traffic in Google Analytics, so
+// reports can leave them out (GA4 Admin -> Data filters -> Internal traffic).
+// A device counts as the owner's once it has logged into /admin, or after
+// visiting any page with ?internal=1 (?internal=0 undoes it). It runs before
+// gtag's config call, so the flag applies to the first page view too.
+const internalTrafficScript = `(function(){try{var q=new URLSearchParams(location.search);if(q.get('internal')==='1')localStorage.setItem('mana_internal','1');if(q.get('internal')==='0')localStorage.removeItem('mana_internal');if(localStorage.getItem('mana_internal')==='1'||localStorage.getItem('mana_admin')){window.dataLayer=window.dataLayer||[];var g=function(){window.dataLayer.push(arguments)};g('set',{traffic_type:'internal'});}}catch(e){}})()`
+
 const themeScript = `(function(){try{var t=localStorage.getItem('mana-theme');if(t==='dark')document.documentElement.classList.add('dark')}catch(e){}})()`
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -183,6 +190,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning className={`${fraunces.variable} ${outfit.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: internalTrafficScript }} />
         {/* Warm up the image CDN before the hero image request is discovered. */}
         <link rel="preconnect" href="https://dktkyiwuegyievucnoxc.supabase.co" />
         <link rel="dns-prefetch" href="https://dktkyiwuegyievucnoxc.supabase.co" />

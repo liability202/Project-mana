@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
-import { BLOG_POSTS } from '@/lib/blog-data'
+import { BLOG_CATEGORY_LABELS, BLOG_POSTS, getRelatedPosts } from '@/lib/blog-data'
+import { BlogContent } from '@/components/blog/BlogContent'
 import { BRAND_NAME, SITE_URL, breadcrumbJsonLd } from '@/lib/seo'
 import { supabase } from '@/lib/supabase'
 import { ProductCard } from '@/components/product/ProductCard'
@@ -57,6 +58,7 @@ export default async function BlogPostPage({ params }: Props) {
   if (!post) notFound()
 
   const connectedProduct = await getConnectedProduct(post.connectedProductSlug)
+  const related = getRelatedPosts(post.slug, 3)
 
   const blogSchema = {
     '@context': 'https://schema.org',
@@ -113,7 +115,7 @@ export default async function BlogPostPage({ params }: Props) {
               <span>›</span>
               <Link href="/blog" className="hover:text-ivory no-underline">Blog</Link>
               <span>›</span>
-              <span className="text-green-5 capitalize">{post.category}</span>
+              <span className="text-green-5">{BLOG_CATEGORY_LABELS[post.category]}</span>
             </nav>
 
             <h1 className="font-serif text-[clamp(2rem,4.5vw,3.6rem)] text-ivory font-light leading-tight mb-4">
@@ -146,39 +148,7 @@ export default async function BlogPostPage({ params }: Props) {
         {/* Content Body */}
         <div className="px-[5%]">
           <div className="mx-auto max-w-[800px] bg-white border border-ivory-3 rounded-2xl p-6 md:p-12 shadow-soft">
-            <div className="prose prose-lg max-w-none text-ink-2 leading-[1.88] space-y-6">
-              {post.content.split('\n\n').map((paragraph, index) => {
-                if (paragraph.startsWith('### ')) {
-                  return (
-                    <h3 key={index} className="font-serif text-2xl text-ink font-normal mt-8 mb-4 border-b border-ivory-3 pb-2">
-                      {paragraph.replace('### ', '')}
-                    </h3>
-                  )
-                }
-                if (paragraph.startsWith('#### ')) {
-                  return (
-                    <h4 key={index} className="font-serif text-xl text-green font-normal mt-6 mb-3">
-                      {paragraph.replace('#### ', '')}
-                    </h4>
-                  )
-                }
-                if (paragraph.startsWith('> ')) {
-                  return (
-                    <blockquote key={index} className="border-l-4 border-green-4 bg-green-6 p-4 rounded-r-lg italic text-green-2 text-base my-4">
-                      {paragraph.replace('> ', '')}
-                    </blockquote>
-                  )
-                }
-                if (paragraph.startsWith('---')) {
-                  return <hr key={index} className="border-ivory-3 my-8" />
-                }
-                return (
-                  <p key={index} className="text-[.96rem] text-ink-2">
-                    {paragraph}
-                  </p>
-                )
-              })}
-            </div>
+            <BlogContent content={post.content} />
 
             {/* Connected Product Banner / Recommendation */}
             {connectedProduct && (
@@ -196,6 +166,23 @@ export default async function BlogPostPage({ params }: Props) {
             )}
           </div>
         </div>
+
+        {related.length > 0 && (
+          <section className="px-[5%] mt-12" aria-labelledby="related-heading">
+            <div className="mx-auto max-w-[1000px]">
+              <h2 id="related-heading" className="font-serif text-2xl text-ink font-light mb-5 text-center">Keep reading</h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {related.map(r => (
+                  <Link key={r.slug} href={`/blog/${r.slug}`} className="no-underline bg-white border border-ivory-3 rounded-xl p-5 hover:border-green-4 transition-colors">
+                    <div className="text-[.65rem] uppercase tracking-[.18em] text-green-3 mb-2">{BLOG_CATEGORY_LABELS[r.category]}</div>
+                    <div className="font-serif text-lg text-ink leading-snug mb-2">{r.title}</div>
+                    <div className="text-[.8rem] text-ink-4">{r.readingTime}</div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Back Link */}
         <div className="text-center mt-12">
