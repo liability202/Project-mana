@@ -4,6 +4,7 @@ import { supabase, supabaseAdmin } from '@/lib/supabase'
 import { BRAND_NAME, SITE_URL } from '@/lib/seo'
 import { findProductBySlug } from '@/lib/product-lookup'
 import { getHerbContent } from '@/lib/herb-content'
+import { getProductGuide } from '@/lib/product-guides'
 
 // The product page itself is a client component, so it cannot export metadata.
 // This server layout wraps it purely to give each product a real <title>,
@@ -35,8 +36,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Herbs with a written guide get a title/description carrying their other
   // names (Hindi, spellings, botanical) — that is what people search for.
   const herb = getHerbContent(product.slug)
-  const title = herb?.seoTitle || `Buy ${product.name} Online${category ? ` – Premium ${category}` : ''}`
-  const description = herb?.seoDescription || (product.description || '')
+  const guide = herb ? null : getProductGuide(product.slug)
+  const title = herb?.seoTitle || guide?.seoTitle || `Buy ${product.name} Online${category ? ` – Premium ${category}` : ''}`
+  const description = herb?.seoDescription || guide?.seoDescription || (product.description || '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 155)

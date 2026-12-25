@@ -4,6 +4,8 @@ import { findProductBySlug } from '@/lib/product-lookup'
 import { breadcrumbJsonLd, faqJsonLd, productJsonLd } from '@/lib/seo'
 import { getHerbContent } from '@/lib/herb-content'
 import { HerbDetails } from '@/components/product/HerbDetails'
+import { getProductGuide } from '@/lib/product-guides'
+import { ProductGuideDetails } from '@/components/product/ProductGuideDetails'
 import { calcPriceForWeight, extractBadgeConfig } from '@/lib/utils'
 import ProductView, { type RatingSummary } from './ProductView'
 import { getDefaultWeight } from './weights'
@@ -66,7 +68,17 @@ export default async function ProductPage({ params }: Props) {
   const images = defaultVariant?.images?.length ? defaultVariant.images : product.images
   const category = String(product.category || '')
   const herb = getHerbContent(product.slug)
-  const alternateName = herb ? [herb.hindi, herb.botanical, ...herb.aka] : undefined
+  // Dry fruits, seeds and spices get a buying guide (herbs have their own).
+  const guide = herb ? null : getProductGuide(product.slug)
+  const alternateName = herb
+    ? [herb.hindi, herb.botanical, ...herb.aka]
+    : guide ? [guide.hindi, ...guide.aka] : undefined
+  const faqs = herb?.faqs || guide?.faqs
+  const details = herb
+    ? <HerbDetails herb={herb} productName={herb.title} />
+    : guide
+      ? <ProductGuideDetails guide={guide} variantNames={(product.variants || []).map((v: Variant) => v.name)} />
+      : undefined
   const categoryCrumb = category === 'herbs'
     ? { name: 'Ayurvedic herbs', path: '/ayurvedic-herbs' }
     : { name: category.replace(/-/g, ' '), path: `/products?category=${category}` }
@@ -86,10 +98,10 @@ export default async function ProductPage({ params }: Props) {
           })),
         }}
       />
-      {herb && (
+      {faqs && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(herb.faqs)) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(faqs)) }}
         />
       )}
       <script
@@ -106,8 +118,8 @@ export default async function ProductPage({ params }: Props) {
         slug={params.slug}
         initialProduct={product}
         initialRating={rating}
-        aka={herb ? [herb.hindi, ...herb.aka] : undefined}
-        details={herb ? <HerbDetails herb={herb} productName={herb.title} /> : undefined}
+        aka={herb ? [herb.hindi, ...herb.aka] : guide ? [guide.hindi, ...guide.aka] : undefined}
+        details={details}
       />
     </>
   )
