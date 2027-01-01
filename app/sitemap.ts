@@ -27,12 +27,12 @@ const STATIC_ROUTES: Array<{
   { path: '/terms', changeFrequency: 'yearly', priority: 0.2 },
 ]
 
+// lastmod is left out wherever the real date isn't known. Stamping "now" on
+// most pages each hour told Google they changed all the time, and
+// Google stops trusting a sitemap's dates when they're never accurate.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date()
-
   const entries: MetadataRoute.Sitemap = STATIC_ROUTES.map(route => ({
     url: `${SITE_URL}${route.path}`,
-    lastModified: now,
     changeFrequency: route.changeFrequency,
     priority: route.priority,
   }))
@@ -51,7 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const { data } = await supabase
       .from('products')
-      .select('slug, category, created_at')
+      .select('slug, category')
       .eq('in_stock', true)
       .limit(2000)
 
@@ -60,7 +60,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const base = product.category === 'kits' ? '/kits' : '/products'
       entries.push({
         url: `${SITE_URL}${base}/${product.slug}`,
-        lastModified: product.created_at ? new Date(product.created_at) : now,
+        // No lastmod: created_at is missing on most products, and where it is
+        // set it predates later edits (prices, photos, the Dec 2026 guides).
         changeFrequency: 'weekly',
         priority: 0.7,
       })

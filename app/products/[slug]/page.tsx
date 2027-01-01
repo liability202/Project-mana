@@ -6,6 +6,7 @@ import { getHerbContent } from '@/lib/herb-content'
 import { HerbDetails } from '@/components/product/HerbDetails'
 import { getProductGuide } from '@/lib/product-guides'
 import { ProductGuideDetails } from '@/components/product/ProductGuideDetails'
+import { ExploreMore } from '@/components/product/ExploreMore'
 import { calcPriceForWeight, extractBadgeConfig } from '@/lib/utils'
 import ProductView, { type RatingSummary } from './ProductView'
 import { getDefaultWeight } from './weights'
@@ -74,11 +75,14 @@ export default async function ProductPage({ params }: Props) {
     ? [herb.hindi, herb.botanical, ...herb.aka]
     : guide ? [guide.hindi, ...guide.aka] : undefined
   const faqs = herb?.faqs || guide?.faqs
-  const details = herb
-    ? <HerbDetails herb={herb} productName={herb.title} />
-    : guide
-      ? <ProductGuideDetails guide={guide} variantNames={(product.variants || []).map((v: Variant) => v.name)} />
-      : undefined
+  const details = (
+    <>
+      {herb
+        ? <HerbDetails herb={herb} productName={herb.title} />
+        : guide && <ProductGuideDetails guide={guide} variantNames={(product.variants || []).map((v: Variant) => v.name)} />}
+      <ExploreMore slug={product.slug} category={category} skipReads={guide?.reads} />
+    </>
+  )
   const categoryCrumb = category === 'herbs'
     ? { name: 'Ayurvedic herbs', path: '/ayurvedic-herbs' }
     : { name: category.replace(/-/g, ' '), path: `/products?category=${category}` }
